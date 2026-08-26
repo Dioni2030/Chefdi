@@ -1,0 +1,10 @@
+CHEFDI V11
+
+- Perfil automático al guardar alimentos nuevos.
+- Botones Editar y Eliminar para alimentos personalizados.
+- Master Chef sin mínimo rígido de 45 minutos.
+- Jugo de mango y jugos naturales tienen perfiles propios distintos de agua, galletas, sopa, carne, etc.
+- El tiempo depende de gramos + alimento + factor diferencial.
+- Los tiempos son estimaciones internas de organización, no tiempos médicos exactos de digestión.
+
+Para actualizar GitHub Pages: sube estos archivos al repositorio Chefdi, reemplaza los anteriores y haz Commit changes.
