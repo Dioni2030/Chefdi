@@ -10,7 +10,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>CHEFDI V11</title>
+<title>CHEFDI V10</title>
 <style>
 :root{--g:#0f766e;--g2:#16a394;--bg:#f3f6f6;--card:#fff;--txt:#17202a;--muted:#667085;--line:#d6dfdf;--orange:#b54708;--blue:#175cd3}
 *{box-sizing:border-box}
@@ -56,13 +56,13 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:9px 6px;b
 <body>
 <div class="wrap">
 <h1>CHEFDI</h1>
-<div class="sub">V11 · Master Chef diferencial + biblioteca editable.</div>
+<div class="sub">V10 · Tu asistente de peso, alimentación y tiempo.</div>
 
 <section class="card">
   <div class="spread">
     <div>
       <div class="label">CHEFDI en tu celular</div>
-      <div style="font-size:20px;font-weight:900">Versión 11</div>
+      <div style="font-size:20px;font-weight:900">Versión 10</div>
     </div>
     <button class="secondary" onclick="installChefdi()">Instalar</button>
   </div>
@@ -175,7 +175,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:9px 6px;b
 
 <section class="card">
   <div class="sectiontitle">Biblioteca de alimentos</div>
-  <div class="note">Puedes crear un alimento nuevo. CHEFDI asignará automáticamente su perfil y luego podrás editarlo o eliminarlo.</div>
+  <div class="note">Puedes crear un alimento que no exista. Define cuánto pesa aproximadamente una <b>porción media</b>. La app calculará poquito y mucho a partir de ella.</div>
   <div class="grid2" style="margin-top:10px">
     <div>
       <div class="label">Nombre</div>
@@ -187,8 +187,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:9px 6px;b
     </div>
   </div>
   <button style="margin-top:10px" onclick="saveCustomFood()">Guardar alimento</button>
-  <button class="secondary" style="margin-top:10px" onclick="suggestFoodProfile()">✨ Ver perfil sugerido</button>
-  <div class="note" style="margin-top:7px">El perfil se asigna automáticamente al guardar. Este botón solo muestra la clasificación sugerida.</div>
+  <button class="secondary" style="margin-top:10px" onclick="suggestFoodProfile()">✨ Perfil inteligente</button>
+  <div class="note" style="margin-top:7px">El perfil inteligente propone una categoría digestiva para el alimento nuevo. En esta versión funciona con reglas internas; no consulta Internet ni una IA externa.</div>
   <div id="customFoodsInfo" class="note" style="margin-top:8px"></div>
 </section>
 
@@ -201,7 +201,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:9px 6px;b
   <div id="manualChefBox" class="hidden" style="margin-top:10px">
     <div class="label">Espacio que tú decides</div>
     <div class="row">
-      <input id="manualChefHours" type="number" min="0.1" max="24" step=".5" value="3" style="max-width:140px">
+      <input id="manualChefHours" type="number" min="1" max="24" step=".5" value="3" style="max-width:140px">
       <span>horas</span>
       <button class="secondary" onclick="applyManualChef()">Aplicar</button>
     </div>
@@ -288,20 +288,30 @@ Los gramos y tiempos son estimaciones orientativas. Cada alimento permanece acti
 
 <script>
 const DEFAULT_FOODS = {
- "huevo":{g:50,f:1.10,c:"proteína"},"pan":{g:45,f:1.00,c:"harina"},
- "arroz":{g:180,f:1.00,c:"carbohidrato"},"pollo":{g:180,f:1.30,c:"proteína"},
- "carne":{g:170,f:1.55,c:"proteína/grasa"},"pescado":{g:180,f:1.20,c:"proteína"},
- "galleta":{g:25,f:1.15,c:"harina/dulce"},"galletas":{g:25,f:1.15,c:"harina/dulce"},
- "fruta":{g:150,f:.70,c:"fruta"},"manzana":{g:160,f:.68,c:"fruta"},
- "banano":{g:120,f:.78,c:"fruta"},"mango":{g:165,f:.78,c:"fruta"},
- "jugo de mango":{g:250,f:.62,c:"bebida/fruta"},"jugo natural":{g:250,f:.58,c:"bebida/fruta"},
- "yogur":{g:150,f:.90,c:"lácteo"},"queso":{g:50,f:1.45,c:"lácteo/grasa"},
- "avena":{g:200,f:1.00,c:"cereal"},"pasta":{g:180,f:1.05,c:"carbohidrato"},
- "arepa":{g:90,f:1.05,c:"harina"},"ensalada":{g:180,f:.62,c:"vegetal"},
- "papa":{g:160,f:.88,c:"carbohidrato"},"papas":{g:160,f:.88,c:"carbohidrato"},
- "sopa":{g:300,f:.56,c:"líquido/mixto"},"salchicha":{g:60,f:1.45,c:"procesado/grasa"},
- "agua":{g:250,f:.12,c:"líquido"},"limonada":{g:250,f:.42,c:"bebida"},
- "café":{g:180,f:.20,c:"líquido"}
+ "huevo":{g:50,f:1.15,c:"proteína"},
+ "pan":{g:45,f:1.05,c:"harina"},
+ "arroz":{g:180,f:1.00,c:"carbohidrato"},
+ "pollo":{g:180,f:1.35,c:"proteína"},
+ "carne":{g:170,f:1.55,c:"proteína/grasa"},
+ "pescado":{g:180,f:1.20,c:"proteína"},
+ "galleta":{g:25,f:1.00,c:"harina/dulce"},
+ "galletas":{g:25,f:1.00,c:"harina/dulce"},
+ "fruta":{g:150,f:.70,c:"fruta"},
+ "manzana":{g:160,f:.70,c:"fruta"},
+ "banano":{g:120,f:.80,c:"fruta"},
+ "yogur":{g:150,f:.90,c:"lácteo"},
+ "queso":{g:50,f:1.45,c:"lácteo/grasa"},
+ "avena":{g:200,f:1.00,c:"cereal"},
+ "pasta":{g:180,f:1.05,c:"carbohidrato"},
+ "arepa":{g:90,f:1.05,c:"harina"},
+ "ensalada":{g:180,f:.65,c:"vegetal"},
+ "papa":{g:160,f:.90,c:"carbohidrato"},
+ "papas":{g:160,f:.90,c:"carbohidrato"},
+ "sopa":{g:300,f:.60,c:"líquido/mixto"},
+ "salchicha":{g:60,f:1.45,c:"procesado/grasa"},
+ "agua":{g:250,f:.20,c:"líquido"},
+ "limonada":{g:250,f:.35,c:"líquido"},
+ "café":{g:180,f:.25,c:"líquido"}
 };
 const AMOUNT_FACTOR={small:.5,medium:1,large:1.5};
 const AMOUNT_LABEL={small:"Poquito",medium:"Medio",large:"Mucho"};
@@ -409,7 +419,7 @@ function entryMassKg(entry){return entry.grams/1000}
 function digestionRemainingFactor(entry){
   // Cada alimento se procesa de forma independiente.
   const ageH=Math.max(0,(Date.now()-entry.ts)/3600000);
-  const processH=Math.max(.10, entry.processHours || state.timerHours || 3);
+  const processH=Math.max(.5, entry.processHours || state.timerHours || 3);
   // Curva continua: rápida al principio y cada vez menor.
   const factor=Math.exp(-3.6*ageH/processH);
   return Math.max(0,Math.min(1,factor));
@@ -450,7 +460,7 @@ function addFoodEntry(){
   const profile=allFoods()[name]||{f:1};
   // Tiempo propio del alimento: depende de masa, cantidad y perfil diferencial.
   // No es una orden de ayuno; sirve para modelar cuánto tiempo permanece activo.
-  const rawHours=0.15+(grams*profile.f)/165; const individualHours=Math.max(0.10,Math.round(rawHours*12)/12);
+  const individualHours=Math.max(.75, Math.round((0.75 + (grams*profile.f)/120)*4)/4);
   const entry={name,amount,grams,time:clock,ts:Date.now(),processHours:individualHours};
   state.foods.push(entry);
 
@@ -461,11 +471,11 @@ function addFoodEntry(){
     // El reloj general de la comida toma como referencia el alimento
     // que tarde más entre los registrados en esa comida, más una pequeña
     // carga adicional por combinación.
-    const longest=recent.reduce((m,e)=>Math.max(m,e.processHours||0.10),0.10);
-    const extra=Math.max(0,(recent.length-1)*0.08);
-    state.timerHours=Math.round((longest+extra)*12)/12;
+    const longest=recent.reduce((m,e)=>Math.max(m,e.processHours||1),1);
+    const extra=Math.max(0,(recent.length-1)*0.25);
+    state.timerHours=Math.round((longest+extra)*4)/4;
   }else{
-    state.timerHours=Math.max(.1,Math.min(24,parseFloat(manualChefHours.value)||3));
+    state.timerHours=Math.max(1,Math.min(24,parseFloat(manualChefHours.value)||3));
   }
   state.timerZeroAt=Date.now()+state.timerHours*3600000;
   saveState();
@@ -474,41 +484,19 @@ function addFoodEntry(){
   renderAll();
 }
 
-
-function inferFoodProfile(name){
- name=(name||"").trim().toLowerCase();
- if(/agua/.test(name)) return {f:.12,c:"líquido"};
- if(/jugo.*mango|mango.*jugo/.test(name)) return {f:.62,c:"bebida/fruta"};
- if(/jugo|batido|smoothie/.test(name)) return {f:.58,c:"bebida/fruta"};
- if(/limonada|gaseosa|refresco/.test(name)) return {f:.45,c:"bebida"};
- if(/café|cafe|té|te/.test(name)) return {f:.20,c:"líquido"};
- if(/sopa|caldo|crema/.test(name)) return {f:.56,c:"líquido/mixto"};
- if(/salch|choriz|tocino|frito|hamburg|queso/.test(name)) return {f:1.45,c:"procesado/grasa"};
- if(/carne|res|cerdo/.test(name)) return {f:1.55,c:"proteína/grasa"};
- if(/pollo|pavo|pesc|atún|atun|huevo/.test(name)) return {f:1.25,c:"proteína"};
- if(/mango|manzana|pera|naranja|papaya|piña|fruta|banano/.test(name)) return {f:.72,c:"fruta"};
- if(/ensalada|verdura|vegetal/.test(name)) return {f:.62,c:"vegetal"};
- if(/gallet|dulce|pastel|torta/.test(name)) return {f:1.15,c:"harina/dulce"};
- if(/pan|arepa|arroz|pasta|papa|avena|cereal/.test(name)) return {f:1.00,c:"carbohidrato"};
- if(/yogur|leche/.test(name)) return {f:.90,c:"lácteo"};
- return {f:1.00,c:"mixto"};
-}
-
 function saveCustomFood(){
- const name=customFoodName.value.trim().toLowerCase();
- const grams=parseFloat(customFoodGrams.value);
- if(!name||!grams||grams<1||grams>3000) return alert("Escribe un nombre y los gramos aproximados de una porción media.");
- const profile=inferFoodProfile(name);
- const old=window.editingCustomFoodName||null;
- if(old&&old!==name&&state.customFoods[old]) delete state.customFoods[old];
- state.customFoods[name]={g:Math.round(grams),f:profile.f,c:profile.c};
- window.editingCustomFoodName=null;
- saveState();customFoodName.value="";customFoodGrams.value="";renderAll();
+  const name=customFoodName.value.trim().toLowerCase();
+  const grams=parseFloat(customFoodGrams.value);
+  if(!name || !grams || grams<1 || grams>3000) return alert("Escribe un nombre y los gramos aproximados de una porción media.");
+  const proposed=window.pendingFoodProfile||{f:1,c:"personalizado"};
+  state.customFoods[name]={g:Math.round(grams),f:proposed.f,c:proposed.c};
+  window.pendingFoodProfile=null;
+  saveState(); customFoodName.value=""; customFoodGrams.value=""; renderAll();
 }
 
 function setChefMode(mode){state.chefMode=mode;saveState();renderAll()}
 function applyManualChef(){
-  const h=Math.max(.1,Math.min(24,parseFloat(manualChefHours.value)||3));
+  const h=Math.max(1,Math.min(24,parseFloat(manualChefHours.value)||3));
   state.timerHours=h; state.timerZeroAt=Date.now()+h*3600000; saveState();renderAll();
 }
 
@@ -520,19 +508,6 @@ function timerFormat(ms){
 }
 
 function escapeHTML(s){return s.replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]))}
-
-
-function editCustomFood(name){
- const v=state.customFoods?.[name]; if(!v) return;
- const p=typeof v==="number"?{g:v,f:1,c:"personalizado"}:v;
- customFoodName.value=name; customFoodGrams.value=p.g; window.editingCustomFoodName=name;
- customFoodsInfo.innerHTML=`Editando <b>${name}</b>. Cambia nombre o gramos y pulsa Guardar alimento.`;
-}
-function deleteCustomFood(name){
- if(!state.customFoods?.[name]) return;
- if(!confirm(`¿Eliminar "${name}"?`)) return;
- delete state.customFoods[name]; saveState(); renderAll();
-}
 
 function renderSuggestions(){ renderFoodMenu(); }
 
@@ -569,10 +544,19 @@ document.addEventListener("mousedown",function(e){
 });
 
 function suggestFoodProfile(){
- const name=customFoodName.value.trim().toLowerCase();
- if(!name) return alert("Escribe primero el nombre del alimento.");
- const p=inferFoodProfile(name);
- customFoodsInfo.textContent=`Perfil sugerido para ${name}: ${p.c}, factor ${p.f.toFixed(2)}. Se aplicará automáticamente al guardar.`;
+  const name=customFoodName.value.trim().toLowerCase();
+  if(!name) return alert("Escribe primero el nombre del alimento.");
+  let profile={f:1,c:"mixto"};
+  if(/salch|choriz|tocino|frito|hamburg|queso/.test(name)) profile={f:1.45,c:"procesado/grasa"};
+  else if(/carne|res|cerdo/.test(name)) profile={f:1.5,c:"proteína/grasa"};
+  else if(/pollo|pavo|pesc|atún|atun|huevo/.test(name)) profile={f:1.25,c:"proteína"};
+  else if(/sopa|caldo/.test(name)) profile={f:.65,c:"líquido/mixto"};
+  else if(/agua|jugo|limon|café|cafe|té|te/.test(name)) profile={f:.3,c:"líquido"};
+  else if(/fruta|manzana|pera|naranja|papaya|piña/.test(name)) profile={f:.7,c:"fruta"};
+  else if(/ensalada|verdura|vegetal/.test(name)) profile={f:.65,c:"vegetal"};
+  else if(/pan|arepa|arroz|pasta|papa|avena/.test(name)) profile={f:1.0,c:"carbohidrato"};
+  window.pendingFoodProfile=profile;
+  customFoodsInfo.textContent=`Perfil propuesto para ${name}: ${profile.c}, factor Master Chef ${profile.f.toFixed(2)}. Ahora indica los gramos de la porción media y guarda.`;
 }
 function cleanupProcessedFoods(){
   if(!Array.isArray(state.foods)) state.foods=[];
