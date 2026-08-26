@@ -2,7 +2,7 @@
   "id": "./",
   "name": "CHEFDI",
   "short_name": "CHEFDI",
-  "description": "Asistente personal de peso, alimentación y tiempo.",
+  "description": "CHEFDI V12 - Asistente de peso, alimentación y tiempo.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

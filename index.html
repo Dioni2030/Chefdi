@@ -10,7 +10,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>CHEFDI V11</title>
+<title>CHEFDI V12</title>
 <style>
 :root{--g:#0f766e;--g2:#16a394;--bg:#f3f6f6;--card:#fff;--txt:#17202a;--muted:#667085;--line:#d6dfdf;--orange:#b54708;--blue:#175cd3}
 *{box-sizing:border-box}
@@ -56,13 +56,13 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:9px 6px;b
 <body>
 <div class="wrap">
 <h1>CHEFDI</h1>
-<div class="sub">V11 · Master Chef diferencial + biblioteca editable.</div>
+<div class="sub">V12 · Peso posible dinámico + metabolismo + ¿Qué comer? inteligente.</div>
 
 <section class="card">
   <div class="spread">
     <div>
       <div class="label">CHEFDI en tu celular</div>
-      <div style="font-size:20px;font-weight:900">Versión 11</div>
+      <div style="font-size:20px;font-weight:900">Versión 12</div>
     </div>
     <button class="secondary" onclick="installChefdi()">Instalar</button>
   </div>
@@ -102,6 +102,25 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:9px 6px;b
 </section>
 
 <section class="card">
+  <div class="sectiontitle">Metabolismo</div>
+  <div class="grid2">
+    <div>
+      <div class="label">Tipo</div>
+      <select id="metabolismSelect" onchange="changeMetabolism(this.value)">
+        <option value="slow">Lento</option>
+        <option value="normal">Normal</option>
+        <option value="fast">Rápido</option>
+      </select>
+    </div>
+    <div>
+      <div class="label">Ajuste personal</div>
+      <div id="personalAdjustmentText" style="padding-top:10px;font-weight:900">1.00×</div>
+    </div>
+  </div>
+  <div class="note" style="margin-top:8px">Modifica moderadamente la velocidad estimada. CHEFDI también irá afinando este factor con tus pesajes reales.</div>
+</section>
+
+<section class="card">
   <div class="spread">
     <div>
       <div class="label">Meta</div>
@@ -120,6 +139,12 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:9px 6px;b
   <div class="big"><span id="possibleWeightText">—</span> kg</div>
   <div id="possibleDelta" class="delta"></div>
   <div class="note">Es una simulación de lo que podría marcar una báscula por la masa de alimentos/bebidas todavía presentes. No equivale a grasa corporal ganada o perdida.</div>
+</section>
+
+<section class="card">
+  <div class="sectiontitle">Tiempo sin comer</div>
+  <div class="big" style="font-size:30px"><span id="fastingTimeText">0 h 00 min</span></div>
+  <div id="fastingMotivation" class="note">Se calculará desde tu última comida registrada.</div>
 </section>
 
 <section class="card">
@@ -272,9 +297,9 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:9px 6px;b
 </section>
 
 <section class="card">
-  <div class="sectiontitle">¿Qué comer?</div>
+  <div class="sectiontitle">¿Qué comer?</div><div class="note">Escribe varias opciones separadas por comas. CHEFDI las ordenará y recomendará cantidad según tu objetivo.</div>
   <div class="label">¿Qué tienes disponible?</div>
-  <input id="availableFoods" placeholder="Ej. agua, limón, fruta, galletas...">
+  <input id="availableFoods" placeholder="Ej. pizza, naranja, huevo, yogur...">
   <div class="label" style="margin-top:9px">Ansiedad / hambre (1–5)</div>
   <input id="urgeLevel" type="range" min="1" max="5" value="3" oninput="urgeNumber.textContent=this.value">
   <div class="row"><span>Intensidad: <b id="urgeNumber">3</b></span><button onclick="giveSuggestion()">¿Qué comer?</button></div>
@@ -320,6 +345,10 @@ if(!Array.isArray(state.foodHistory)) state.foodHistory=[];
 if(typeof state.foodHistoryOpen!=="boolean") state.foodHistoryOpen=false;
 if(!state.goalMode) state.goalMode="lose";
 
+
+if(!state.metabolism) state.metabolism="normal";
+if(typeof state.personalAdjustment!=="number") state.personalAdjustment=1;
+if(!state.lastRealAnchorTs) state.lastRealAnchorTs=Date.now();
 function saveState(){ localStorage.setItem("CHEFDI_V9", JSON.stringify(state)); }
 function currentTimeHHMM(){ return new Date().toTimeString().slice(0,5); }
 foodClock.value=currentTimeHHMM();
@@ -340,10 +369,32 @@ function localDateKey(ts=Date.now()){
   const d=new Date(ts);
   return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 }
+
+function metabolismMultiplier(){
+  return state.metabolism==="slow" ? 0.82 : state.metabolism==="fast" ? 1.18 : 1.00;
+}
+function changeMetabolism(v){
+  state.metabolism=v;
+  saveState();
+  renderAll();
+}
+
 function editRealWeight(){
   const n=promptNum("Peso REAL según la báscula (kg):",state.realWeight);
   if(!n || n<30 || n>300){ if(n!==null) alert("Revisa el peso."); return; }
+  const oldPossible=calculatePossibleWeight();
+  if(state.realWeight!==null && oldPossible!==null){
+    const predictedDelta=oldPossible-state.realWeight;
+    const actualDelta=n-state.realWeight;
+    if(Math.abs(predictedDelta)>0.05){
+      let ratio=Math.abs(actualDelta/predictedDelta);
+      ratio=Math.max(.70,Math.min(1.30,ratio));
+      state.personalAdjustment=(state.personalAdjustment||1)*.8+ratio*.2;
+      state.personalAdjustment=Math.max(.75,Math.min(1.25,state.personalAdjustment));
+    }
+  }
   state.realWeight=n;
+  state.lastRealAnchorTs=Date.now();
   if(state.startingReal===null) state.startingReal=n;
 
   const today=localDateKey();
@@ -407,20 +458,38 @@ function changeGoalMode(mode){
 function entryMassKg(entry){return entry.grams/1000}
 
 function digestionRemainingFactor(entry){
-  // Cada alimento se procesa de forma independiente.
   const ageH=Math.max(0,(Date.now()-entry.ts)/3600000);
-  const processH=Math.max(.10, entry.processHours || state.timerHours || 3);
-  // Curva continua: rápida al principio y cada vez menor.
-  const factor=Math.exp(-3.6*ageH/processH);
-  return Math.max(0,Math.min(1,factor));
+  const processH=Math.max(.10,entry.processHours||state.timerHours||1);
+  const p=allFoods()[entry.name.toLowerCase()]||{c:"mixto"};
+  let curve=1;
+  if(/líquido/.test(p.c)) curve=1.35;
+  else if(/bebida/.test(p.c)) curve=1.20;
+  else if(/fruta|vegetal/.test(p.c)) curve=1.00;
+  else if(/carbohidrato|harina|cereal/.test(p.c)) curve=.88;
+  else if(/proteína/.test(p.c) && !/grasa/.test(p.c)) curve=.78;
+  else if(/grasa|procesado/.test(p.c)) curve=.62;
+  return Math.max(0,Math.min(1,Math.exp(-(2.6*curve/processH)*ageH)));
 }
 
 function calculatePossibleWeight(){
   if(state.realWeight===null) return null;
-  cleanupProcessedFoods();
-  let load=0;
-  for(const e of state.foods) load += entryMassKg(e)*digestionRemainingFactor(e);
-  return state.realWeight + load;
+  if(typeof cleanupProcessedFoods==="function") cleanupProcessedFoods();
+
+  let foodLoad=0;
+  for(const e of state.foods){
+    foodLoad += entryMassKg(e)*digestionRemainingFactor(e);
+  }
+
+  const anchorTs=state.lastRealAnchorTs||Date.now();
+  const lastFoodTs=state.foods.length
+    ? Math.max(...state.foods.map(e=>e.ts))
+    : (state.foodHistory?.length ? Math.max(...state.foodHistory.map(e=>e.ts||0)) : anchorTs);
+
+  const hoursSinceFood=Math.max(0,(Date.now()-lastFoodTs)/3600000);
+  const fastingHours=Math.max(0,hoursSinceFood-1.5);
+  const discharge=Math.min(1.20, fastingHours*0.035*metabolismMultiplier()*(state.personalAdjustment||1));
+
+  return state.realWeight + foodLoad - discharge;
 }
 
 function gramsFor(name,amount){
@@ -832,8 +901,8 @@ function renderVigia(){
   }
 
   let rows="";
-  const maxRows=Math.min(p.days, Math.max(7, elapsed+1));
-  for(let i=0;i<=maxRows;i++){
+  const maxRows=p.days;
+  for(let i=0;i<maxRows;i++){
     const d=new Date(p.startTs);
     d.setHours(12,0,0,0);
     d.setDate(d.getDate()+i);
@@ -858,43 +927,51 @@ function renderVigia(){
   }
   vigiaRows.innerHTML=rows;
 }
-function giveSuggestion(){
-  const have=availableFoods.value.toLowerCase();
-  const rem=state.timerZeroAt?(state.timerZeroAt-Date.now())/60000:null;
-  const mode=state.goalMode||"lose";
-  let txt="";
 
-  const hasFruit=have.includes("fruta")||have.includes("manzana")||have.includes("banano");
-  const hasProtein=have.includes("huevo")||have.includes("pollo")||have.includes("yogur")||have.includes("queso")||have.includes("atún")||have.includes("atun");
-  const hasCookie=have.includes("gallet");
-  const hasWater=have.includes("agua")||have.includes("limon");
-
-  if(mode==="lose"){
-    if(rem!==null&&rem>0){
-      if(hasWater) txt="Como todavía hay carga activa, empezaría por agua o agua con limón sin azúcar y volvería a evaluar tu hambre.";
-      else if(hasFruit) txt="Si es hambre real, una porción pequeña de fruta puede ser razonable; si es ansiedad, prueba agua primero.";
-      else if(hasCookie) txt="No escogería galletas como primera opción ahora. Si decides comerlas, sirve una porción pequeña y regístrala.";
-      else txt="Todavía hay carga alimentaria activa. Si no es hambre física, prueba agua y espera un poco.";
-    }else{
-      if(hasProtein) txt="Para bajar de peso, una porción moderada de proteína puede ayudarte a quedar más satisfecho. Regístrala.";
-      else if(hasFruit) txt="Una porción moderada de fruta puede ser una opción.";
-      else if(hasCookie) txt="Si vas a comer galletas, usa una porción pequeña y evita comer directamente del paquete.";
-      else txt="Elige una porción moderada y regístrala para que Master Chef la tenga en cuenta.";
-    }
-  } else if(mode==="gain"){
-    if(hasProtein && hasFruit) txt="Para subir de peso de forma gradual, puedes combinar una fuente de proteína con fruta u otro acompañamiento y registrarlo.";
-    else if(hasProtein) txt="Una porción moderada de proteína puede encajar bien con tu objetivo de subir. Puedes acompañarla con arroz, pan, arepa, avena u otro alimento disponible.";
-    else if(hasFruit) txt="La fruta está bien, pero para subir de peso probablemente convenga acompañarla con algo más sustancioso, como yogur, avena, pan, queso o una comida completa.";
-    else if(hasCookie) txt="Las galletas pueden aumentar energía, pero no las usaría como base del plan. Si tienes otra opción, combina con alimentos más completos.";
-    else txt="Para subir de peso, procura que la comida tenga una porción suficiente y, cuando puedas, combine proteína + carbohidrato + algún acompañamiento.";
-  } else {
-    if(hasProtein) txt="Para mantenerte, una porción moderada de proteína con un acompañamiento sencillo es una opción equilibrada.";
-    else if(hasFruit) txt="Una porción moderada de fruta puede encajar bien si tienes hambre.";
-    else if(hasCookie) txt="Puedes comerlas, pero sirve una porción concreta y regístrala para vigilar que no te alejes del mantenimiento.";
-    else txt="Busca una porción moderada y regístrala. El Vigía te dirá si tu peso real se mantiene dentro del rango.";
+function classifyChoice(name, amount="medium"){
+  const db=allFoods();
+  const p=db[name.toLowerCase()]||inferFoodProfile(name);
+  const g=(p.g||120)*AMOUNT_FACTOR[amount];
+  const load=(g/1000)*(p.f||1);
+  let score=50;
+  if(state.goalMode==="lose"){
+    score=82-load*95;
+    if(/fruta|vegetal|proteína/.test(p.c)) score+=8;
+    if(/grasa|dulce|procesado/.test(p.c)) score-=12;
+  }else if(state.goalMode==="gain"){
+    score=48+load*80;
+    if(/proteína|carbohidrato|lácteo/.test(p.c)) score+=8;
+  }else{
+    score=70-Math.abs(load-.18)*80;
+    if(/proteína|fruta|vegetal/.test(p.c)) score+=6;
   }
+  score=Math.max(0,Math.min(100,score));
+  return {name,amount,g,load,score,label:score>=70?"Recomendable":score>=45?"Moderado":"Poco recomendable",symbol:score>=70?"🟢":score>=45?"🟡":"🔴"};
+}
+function availableCandidates(text){
+  return text.split(/[,;\n]/).map(x=>x.trim().toLowerCase()).filter(Boolean);
+}
 
-  suggestionBox.textContent=txt;
+function giveSuggestion(){
+  const raw=availableFoods.value.trim();
+  if(!raw) return alert("Escribe uno o varios alimentos separados por comas.");
+
+  const amountName={small:"Poco",medium:"Medio",large:"Bastante"};
+  let items=[];
+  for(const food of availableCandidates(raw)){
+    for(const a of ["small","medium","large"]) items.push(classifyChoice(food,a));
+  }
+  items.sort((a,b)=>b.score-a.score);
+
+  const best=items.slice(0,5);
+  let out=`<b>Objetivo: ${state.goalMode==="lose"?"Bajar":state.goalMode==="gain"?"Subir":"Mantener"} peso</b><br><br>`;
+  out+=best.map((x,i)=>`${i+1}. ${x.symbol} <b>${x.name}</b> — ${amountName[x.amount]}<br><span class="note">${x.label}. Carga inicial estimada: +${x.load.toFixed(2)} kg.</span>`).join("<br><br>");
+
+  const worst=items[items.length-1];
+  if(worst && worst.score<45){
+    out+=`<br><br><b>Menos conveniente ahora:</b> ${worst.name} en cantidad ${amountName[worst.amount].toLowerCase()}.`;
+  }
+  suggestionBox.innerHTML=out;
   suggestionBox.classList.remove("hidden");
 }
 let deferredInstallPrompt=null;
@@ -923,6 +1000,10 @@ function renderAll(){
     goalModeSelect.value=state.goalMode||"lose";
     goalModeText.textContent=state.goalMode==="gain"?"Subir gradualmente":state.goalMode==="maintain"?"Mantener estable":"Bajar gradualmente";
   }
+  if(document.getElementById("metabolismSelect")){
+    metabolismSelect.value=state.metabolism||"normal";
+    personalAdjustmentText.textContent=(state.personalAdjustment||1).toFixed(2)+"×";
+  }
   realWeightText.textContent=state.realWeight===null?"—":state.realWeight.toFixed(1);
   goalWeightText.textContent=state.goalWeight===null?"—":state.goalWeight.toFixed(1);
   goalEditButton.disabled=!goalReached();
@@ -934,6 +1015,25 @@ function renderAll(){
     const delta=pw-state.realWeight;
     possibleDelta.textContent=delta>0?`Carga estimada sobre tu peso real: +${delta.toFixed(2)} kg`:"Sin carga alimentaria estimada.";
   }else possibleDelta.textContent="";
+
+  
+  if(document.getElementById("fastingTimeText")){
+    const lastTs=state.foods.length ? Math.max(...state.foods.map(e=>e.ts))
+      : (state.foodHistory?.length ? Math.max(...state.foodHistory.map(e=>e.ts||0)) : null);
+    if(lastTs){
+      const mins=Math.max(0,Math.floor((Date.now()-lastTs)/60000));
+      const h=Math.floor(mins/60),m=mins%60;
+      fastingTimeText.textContent=`${h} h ${String(m).padStart(2,"0")} min`;
+      const pw2=calculatePossibleWeight();
+      const drop=(state.realWeight!==null&&pw2!==null)?state.realWeight-pw2:0;
+      fastingMotivation.textContent=drop>0
+        ?`Peso posible estimado: ${drop.toFixed(2)} kg por debajo del último peso real. No equivale necesariamente a grasa perdida.`
+        :"CHEFDI seguirá actualizando el peso posible con el paso del tiempo.";
+    }else{
+      fastingTimeText.textContent="0 h 00 min";
+      fastingMotivation.textContent="Registra una comida para iniciar el seguimiento.";
+    }
+  }
 
   renderSuggestions(); renderHistory(); renderChef(); renderVigia();
 
